@@ -151,7 +151,7 @@ export default function AppShell({
             </button>
 
             <Link href={basePath} className="flex items-center shrink-0">
-              <TwelveLogo size={36} />
+              <TwelveLogo size={36} hideWordmarkOnMobile />
             </Link>
 
             {/* Space Switcher Pill */}
@@ -337,12 +337,12 @@ export default function AppShell({
             <Link
               href={`${basePath}/settings`}
               title="Space Settings"
-              className="h-9 w-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:border-slate-300 transition"
+              className="hidden sm:flex h-9 w-9 rounded-full bg-white border border-slate-200/80 items-center justify-center text-slate-600 hover:text-slate-900 hover:border-slate-300 transition"
             >
               <Settings className="h-4 w-4" />
             </Link>
 
-            <div className="flex items-center gap-2.5 pl-2 ml-1 border-l border-slate-200">
+            <div className="hidden sm:flex items-center gap-2.5 pl-2 ml-1 border-l border-slate-200">
               <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[#007BFF] to-[#2038E2] text-white text-xs font-semibold flex items-center justify-center shadow-xs">
                 {initials}
               </div>

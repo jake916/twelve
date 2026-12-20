@@ -39,6 +39,7 @@ export function TwelveMark({ size = 36, className = "" }) {
 export default function TwelveLogo({
   size = 36,
   showWordmark = true,
+  hideWordmarkOnMobile = false,
   stacked = false,
   badge = null,
   lightText = false,
@@ -53,9 +54,9 @@ export default function TwelveLogo({
       <TwelveMark size={size} className="shrink-0 shadow-xs" />
       {showWordmark && (
         <span
-          className={`inline-flex items-center gap-2 ${
-            stacked ? "justify-center" : ""
-          }`}
+          className={`${
+            hideWordmarkOnMobile ? "hidden sm:inline-flex" : "inline-flex"
+          } items-center gap-2 ${stacked ? "justify-center" : ""}`}
         >
           <span
             className={`font-bold tracking-tight leading-none ${
