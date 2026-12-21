@@ -53,7 +53,6 @@ const INTRO_BEATS = [
 
 // Vibrant animated multi-stop gradients that shift per slide (Spotify Wrapped vibe)
 const SLIDE_GRADIENTS = {
-  "-1": "linear-gradient(135deg, #1A1A1A 0%, #2038E2 46%, #007BFF 82%, #FF5A00 100%)",
   0: "linear-gradient(135deg, #1A1A1A 0%, #2038E2 42%, #FF5A00 82%, #1A1A1A 100%)",
   1: "linear-gradient(135deg, #2038E2 0%, #007BFF 45%, #6D28D9 100%)",
   2: "linear-gradient(135deg, #1A1A1A 0%, #7C2D12 45%, #FF5A00 100%)",
@@ -274,7 +273,7 @@ export function BusinessProfileStory({
   const isReturningPartial =
     !forceStartFresh && !existing.setupCompleted && savedStep > 0 && savedStep <= TOTAL_STEPS;
 
-  const [slide, setSlide] = useState(-1); // -1 = pick vibe, 0 = kinetic intro or welcome back, 1..8 = questions, 9 = finale card
+  const [slide, setSlide] = useState(0); // 0 = kinetic intro or welcome back, 1..8 = questions, 9 = finale card
   const [introBeat, setIntroBeat] = useState(isReturningPartial ? INTRO_BEATS.length : 0);
   const [interstitial, setInterstitial] = useState(null); // { kicker, headline, targetSlide }
   const [soundOn, setSoundOn] = useState(true);
@@ -298,11 +297,20 @@ export function BusinessProfileStory({
   const adaptive = getAdaptiveCopy(draft.earnerType);
   const pctSaved = Math.min(95, Math.max(12, Math.round((savedStep / TOTAL_STEPS) * 100)));
 
-  // Curated genre jukebox lifecycle
+  // Auto-play a random soundtrack as soon as the story opens
   useEffect(() => {
     const jukebox = createStoryJukebox();
     jukebox.onTrackChange((info) => setNowPlaying(info));
     audioRef.current = jukebox;
+
+    const playableGenres = STORY_GENRES.filter((g) => g.id !== "silent");
+    const randomGenre =
+      playableGenres[Math.floor(Math.random() * playableGenres.length)] ||
+      playableGenres[0];
+    if (randomGenre) {
+      jukebox.playGenre(randomGenre.id);
+    }
+
     return () => {
       jukebox.stop();
       audioRef.current = null;
@@ -331,12 +339,6 @@ export function BusinessProfileStory({
     }, 3200);
     return () => window.clearTimeout(timer);
   }, [interstitial]);
-
-  function handlePickGenre(genreId) {
-    audioRef.current?.playGenre(genreId);
-    setSoundOn(genreId !== "silent");
-    setSlide(0);
-  }
 
   function toggleSound() {
     const next = !soundOn;
@@ -572,54 +574,6 @@ export function BusinessProfileStory({
       {/* Main Interactive Story Stage */}
       <div className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-8 py-6 flex items-center justify-center">
         <div className="w-full max-w-2xl mx-auto">
-          {/* SLIDE -1: PICK YOUR MUSIC VIBE */}
-          {slide === -1 && (
-            <div key="pick-vibe" className="space-y-7 text-center">
-              <div className="space-y-3">
-                <div className="wrapped-text-in inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-md border border-white/20 px-4 py-1.5 text-xs font-semibold text-[#FFE6D0]">
-                  <Music className="h-3.5 w-3.5 text-[#FF5A00]" />
-                  Set the soundtrack
-                </div>
-                <h1
-                  className="wrapped-text-in text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]"
-                  style={{ animationDelay: "80ms" }}
-                >
-                  Pick your vibe before we start.
-                </h1>
-                <p
-                  className="wrapped-text-in text-sm sm:text-base text-white/80"
-                  style={{ animationDelay: "140ms" }}
-                >
-                  Choose a sound to play while you build your profile. You can mute or skip anytime.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-left max-w-xl mx-auto">
-                {STORY_GENRES.map((genre, i) => (
-                  <button
-                    key={genre.id}
-                    type="button"
-                    onClick={() => handlePickGenre(genre.id)}
-                    style={{ animationDelay: `${180 + i * 45}ms` }}
-                    className="wrapped-card-in group rounded-2xl p-4 bg-white/12 hover:bg-white text-white hover:text-[#1A1A1A] border border-white/20 hover:border-white backdrop-blur-md transition-all active:scale-95 flex flex-col justify-between gap-2 shadow-lg"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold">{genre.label}</span>
-                      {genre.id === "silent" ? (
-                        <VolumeX className="h-4 w-4 text-white/70 group-hover:text-slate-500" />
-                      ) : (
-                        <Music className="h-4 w-4 text-[#FFE6D0] group-hover:text-[#2038E2]" />
-                      )}
-                    </div>
-                    <span className="text-xs text-white/75 group-hover:text-slate-500">
-                      {genre.tagline}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* SLIDE 0: KINETIC SPOTIFY WRAPPED INTRO OR WELCOME BACK */}
           {slide === 0 && (
             <div className="min-h-[340px] flex flex-col items-center justify-center text-center">
