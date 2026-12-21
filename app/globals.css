@@ -39,3 +39,94 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Spotify Wrapped × Typeform Story Animations */
+@keyframes wrapped-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes wrapped-orb-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -28px, 0) scale(1.12);
+  }
+}
+
+@keyframes wrapped-text-in {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes wrapped-beat-sequence {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+    filter: blur(8px);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.98);
+    filter: blur(6px);
+  }
+}
+
+@keyframes wrapped-card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wrapped-bg-animated {
+  background-size: 240% 240%;
+  animation: wrapped-gradient-shift 12s ease-in-out infinite;
+}
+
+.wrapped-orb {
+  animation: wrapped-orb-float 9s ease-in-out infinite;
+}
+
+.wrapped-text-in {
+  animation: wrapped-text-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wrapped-beat {
+  animation: wrapped-beat-sequence 3.8s ease-in-out both;
+}
+
+.wrapped-card-in {
+  animation: wrapped-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

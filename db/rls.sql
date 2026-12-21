@@ -185,6 +185,9 @@ ALTER TABLE public.checkins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ai_conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ai_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ai_memories ENABLE ROW LEVEL SECURITY;
 
 -- 5. Policies: profiles
 DROP POLICY IF EXISTS profiles_select ON public.profiles;
@@ -346,6 +349,24 @@ CREATE POLICY notifications_own_all ON public.notifications
   FOR ALL TO authenticated
   USING (user_id = (SELECT auth.user_id()))
   WITH CHECK (user_id = (SELECT auth.user_id()));
+
+DROP POLICY IF EXISTS ai_conversations_own_all ON public.ai_conversations;
+CREATE POLICY ai_conversations_own_all ON public.ai_conversations
+  FOR ALL TO authenticated
+  USING (user_id = (SELECT auth.user_id()) AND public.is_space_member(space_id))
+  WITH CHECK (user_id = (SELECT auth.user_id()) AND public.is_space_member(space_id));
+
+DROP POLICY IF EXISTS ai_messages_own_all ON public.ai_messages;
+CREATE POLICY ai_messages_own_all ON public.ai_messages
+  FOR ALL TO authenticated
+  USING (user_id = (SELECT auth.user_id()) AND public.is_space_member(space_id))
+  WITH CHECK (user_id = (SELECT auth.user_id()) AND public.is_space_member(space_id));
+
+DROP POLICY IF EXISTS ai_memories_own_all ON public.ai_memories;
+CREATE POLICY ai_memories_own_all ON public.ai_memories
+  FOR ALL TO authenticated
+  USING (user_id = (SELECT auth.user_id()) AND public.is_space_member(space_id))
+  WITH CHECK (user_id = (SELECT auth.user_id()) AND public.is_space_member(space_id));
 
 DROP POLICY IF EXISTS checkins_member_all ON public.checkins;
 CREATE POLICY checkins_member_all ON public.checkins

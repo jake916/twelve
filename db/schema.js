@@ -295,6 +295,7 @@ export const financeProfile = pgTable("finance_profile", {
     .default("0"),
   budgetPrinciple: text("budget_principle").notNull().default("50_30_20"),
   expenseItems: jsonb("expense_items").notNull().default([]),
+  businessProfile: jsonb("business_profile").notNull().default({}),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -411,6 +412,95 @@ export const notifications = pgTable(
   (table) => [
     index("notifications_user_read_idx").on(table.userId, table.read),
     index("notifications_user_created_idx").on(table.userId, table.createdAt),
+  ]
+);
+
+/**
+ * 12d. ai_conversations — saved Twelve AI Coach threads per user & space
+ */
+export const aiConversations = pgTable(
+  "ai_conversations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    spaceId: uuid("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("New conversation"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("ai_conversations_user_space_idx").on(
+      table.userId,
+      table.spaceId,
+      table.updatedAt
+    ),
+  ]
+);
+
+/**
+ * 12e. ai_messages — individual user & assistant messages inside an AI conversation
+ */
+export const aiMessages = pgTable(
+  "ai_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => aiConversations.id, { onDelete: "cascade" }),
+    spaceId: uuid("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // 'user' | 'assistant'
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("ai_messages_conv_created_idx").on(
+      table.conversationId,
+      table.createdAt
+    ),
+  ]
+);
+
+/**
+ * 12f. ai_memories — persistent facts Twelve AI learns on the go per user & space
+ */
+export const aiMemories = pgTable(
+  "ai_memories",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    spaceId: uuid("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    category: text("category").notNull().default("business"), // 'business' | 'pricing' | 'preference' | 'constraint' | 'win'
+    fact: text("fact").notNull(),
+    source: text("source").notNull().default("auto"), // 'auto' | 'manual'
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("ai_memories_user_space_idx").on(
+      table.userId,
+      table.spaceId,
+      table.createdAt
+    ),
   ]
 );
 

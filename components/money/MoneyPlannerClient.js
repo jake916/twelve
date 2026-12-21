@@ -419,13 +419,23 @@ export default function MoneyPlannerClient({
           </div>
         </div>
 
-        <button
-          type="button"
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => setActiveTab("allocator")}
-          className="text-left bg-white hover:bg-slate-50/70 rounded-[22px] border border-slate-200/70 hover:border-slate-300 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveTab("allocator");
+            }
+          }}
+          className="cursor-pointer text-left bg-white hover:bg-slate-50/70 rounded-[22px] border border-slate-200/70 hover:border-slate-300 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition"
         >
           <div className="flex items-center justify-between gap-1 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1">
+            <span
+              className="inline-flex items-center gap-1"
+              onClick={(e) => e.stopPropagation()}
+            >
               Monthly Expenses
               <HelpTip
                 title="Monthly Fixed Expenses"
@@ -442,15 +452,25 @@ export default function MoneyPlannerClient({
               ? `${liveProfile.expenseItems.length} item${liveProfile.expenseItems.length === 1 ? "" : "s"} in Allocator`
               : `Needs via ${allocation.principle.name}`}
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => setActiveTab("allocator")}
-          className="text-left bg-white hover:bg-slate-50/70 rounded-[22px] border border-slate-200/70 hover:border-slate-300 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveTab("allocator");
+            }
+          }}
+          className="cursor-pointer text-left bg-white hover:bg-slate-50/70 rounded-[22px] border border-slate-200/70 hover:border-slate-300 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition"
         >
           <div className="flex items-center justify-between gap-1 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1">
+            <span
+              className="inline-flex items-center gap-1"
+              onClick={(e) => e.stopPropagation()}
+            >
               Available to Save
               <HelpTip
                 title="Available to Save"
@@ -465,7 +485,7 @@ export default function MoneyPlannerClient({
           <div className="text-[11px] text-emerald-600 mt-0.5 font-medium">
             Via {allocation.principle.name}
           </div>
-        </button>
+        </div>
 
         <div className="bg-white rounded-[22px] border border-slate-200/70 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
           <div className="text-xs text-slate-500">Monthly Savings Needed</div>

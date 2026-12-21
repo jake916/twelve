@@ -35,6 +35,7 @@ import {
 } from "@/app/actions/notifications";
 import { CURRENCIES } from "@/lib/constants";
 import TwelveLogo from "@/components/TwelveLogo";
+import AiCoachWidget from "@/components/ai/AiCoachWidget";
 
 export default function AppShell({
   profile,
@@ -635,6 +636,8 @@ export default function AppShell({
           </div>
         </div>
       )}
+      {/* Floating Twelve AI Coach Widget */}
+      <AiCoachWidget space={activeSpace} />
     </div>
   );
 }
