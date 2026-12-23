@@ -227,7 +227,10 @@ export default function CheckinClient({
       </div>
 
       {/* 12-Month Selector Strip */}
-      <div className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-3">
+      <div
+        data-tour="checkin-months"
+        className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-3"
+      >
         <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1.5">
           {MONTHS.map((name, idx) => {
             const m = idx + 1;
@@ -417,7 +420,10 @@ export default function CheckinClient({
 
         {/* Right 7 Cols: 3-Question Reflection Form + Group Reflections */}
         <div className="xl:col-span-7 space-y-5">
-          <section className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-5">
+          <section
+            data-tour="checkin-reflections"
+            className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-5"
+          >
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-bold text-slate-900">

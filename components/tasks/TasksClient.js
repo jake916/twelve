@@ -259,7 +259,10 @@ export default function TasksClient({
       </div>
 
       {/* 4 Bento KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div
+        data-tour="tasks-filters"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+      >
         <button
           type="button"
           onClick={() => setView("today")}
@@ -331,6 +334,7 @@ export default function TasksClient({
 
       {/* Fast Quick-Add Card */}
       <form
+        data-tour="tasks-add-btn"
         onSubmit={handleQuickAdd}
         className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-4 sm:p-5 space-y-3.5"
       >

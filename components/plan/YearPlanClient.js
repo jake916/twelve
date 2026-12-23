@@ -366,7 +366,10 @@ export default function YearPlanClient({
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* View Switcher */}
-          <div className="inline-flex items-center gap-1 bg-white p-1 rounded-full border border-slate-200/80 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+          <div
+            data-tour="plan-view-toggle"
+            className="inline-flex items-center gap-1 bg-white p-1 rounded-full border border-slate-200/80 shadow-[0_1px_4px_rgba(15,23,42,0.03)]"
+          >
             {[
               { id: "month", label: "Month" },
               { id: "quarter", label: "Quarter" },

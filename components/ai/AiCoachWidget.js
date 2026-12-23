@@ -506,6 +506,22 @@ export default function AiCoachWidget({ space }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, space.id]);
 
+  // Allow Dashboard banner, Sidebar button, or any page to open Twelve AI or its Setup Story directly
+  useEffect(() => {
+    const onOpenAi = (e) => {
+      const mode = e?.detail?.mode || "chat";
+      setOpen(true);
+      if (mode === "story") {
+        setStoryFresh(false);
+        setStoryOpen(true);
+      } else {
+        setView("chat");
+      }
+    };
+    window.addEventListener("twelve:open-ai", onOpenAi);
+    return () => window.removeEventListener("twelve:open-ai", onOpenAi);
+  }, []);
+
   useEffect(() => {
     if (open && view === "chat") {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -691,6 +707,11 @@ export default function AiCoachWidget({ space }) {
           }
         : prev
     );
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("twelve:ai-profile-updated", { detail: nextProfile })
+      );
+    }
   }
 
   function openBusinessProfile() {

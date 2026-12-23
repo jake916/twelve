@@ -239,7 +239,10 @@ export default function MoneyPlannerClient({
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Tab Switcher: Money Goals | Funds Allocator */}
-          <div className="inline-flex items-center gap-1 bg-white p-1 rounded-full border border-slate-200/80 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+          <div
+            data-tour="money-tabs"
+            className="inline-flex items-center gap-1 bg-white p-1 rounded-full border border-slate-200/80 shadow-[0_1px_4px_rgba(15,23,42,0.03)]"
+          >
             <button
               type="button"
               onClick={() => setActiveTab("goals")}
@@ -277,6 +280,7 @@ export default function MoneyPlannerClient({
 
               <button
                 type="button"
+                data-tour="money-add-goal"
                 onClick={() => setCreateModalOpen(true)}
                 className="inline-flex items-center gap-2 rounded-full bg-[#1A1A1A] hover:bg-slate-800 text-white px-5 py-2.5 text-xs font-semibold shadow-2xs transition"
               >
@@ -408,7 +412,10 @@ export default function MoneyPlannerClient({
       )}
 
       {/* 5-Card Bento Summary Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div
+        data-tour="money-summary"
+        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4"
+      >
         <div className="bg-white rounded-[22px] border border-slate-200/70 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
           <div className="text-xs text-slate-500">Monthly Income</div>
           <div className="mt-1 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">

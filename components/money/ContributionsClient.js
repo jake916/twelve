@@ -242,7 +242,10 @@ export default function ContributionsClient({
       </div>
 
       {/* 4-Card Bento KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div
+        data-tour="contributions-header"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+      >
         <div className="bg-white rounded-[22px] border border-slate-200/70 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
           <div className="text-xs text-slate-500">Total Contributed</div>
           <div className="mt-1 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">

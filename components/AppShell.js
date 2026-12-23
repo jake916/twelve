@@ -26,6 +26,7 @@ import {
   Megaphone,
   Bell,
   CheckCheck,
+  Sparkles,
 } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 import { createGroupSpaceAction } from "@/app/actions/spaces";
@@ -36,6 +37,7 @@ import {
 import { CURRENCIES } from "@/lib/constants";
 import TwelveLogo from "@/components/TwelveLogo";
 import AiCoachWidget from "@/components/ai/AiCoachWidget";
+import PageSpotlightTour from "@/components/PageSpotlightTour";
 
 export default function AppShell({
   profile,
@@ -399,6 +401,24 @@ export default function AppShell({
                   </Link>
                 );
               })}
+
+              <div className="pt-2 mt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    window.dispatchEvent(
+                      new CustomEvent("twelve:open-ai", {
+                        detail: { mode: "chat" },
+                      })
+                    );
+                  }}
+                  className="w-full flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#2038E2] to-[#007BFF] hover:opacity-95 text-white px-4 py-2.5 text-xs font-bold shadow-sm transition"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#FFE6D0]" />
+                  <span>Twelve AI Coach</span>
+                </button>
+              </div>
             </nav>
 
             <button
@@ -446,6 +466,28 @@ export default function AppShell({
                 </Link>
               );
             })}
+
+            <div className="border-t border-slate-100 my-1" />
+
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent("twelve:open-ai", {
+                    detail: { mode: "chat" },
+                  })
+                )
+              }
+              title="Open Twelve AI Coach"
+              className={`flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#FF5A00] to-[#2038E2] hover:opacity-95 text-white shadow-xs transition active:scale-95 ${
+                expanded ? "px-3.5 py-2.5" : "h-10 w-10 justify-center mx-auto"
+              }`}
+            >
+              <Sparkles className="h-4 w-4 shrink-0" />
+              {expanded && (
+                <span className="text-xs font-bold truncate">Twelve AI</span>
+              )}
+            </button>
 
             <div className="border-t border-slate-100 my-1" />
 
@@ -638,6 +680,9 @@ export default function AppShell({
       )}
       {/* Floating Twelve AI Coach Widget */}
       <AiCoachWidget space={activeSpace} />
+
+      {/* First-Time Per-Page Spotlight Walkthroughs */}
+      <PageSpotlightTour initialCompletedTours={profile?.completedTours} />
     </div>
   );
 }

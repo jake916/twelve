@@ -8,6 +8,7 @@ import { withUserDb, schema } from "@/db";
 import { formatMoney } from "@/lib/constants";
 import { calculateSpaceFinanceSummary } from "@/lib/money/calculator";
 import { calculateFundsAllocation } from "@/lib/money/allocator";
+import DashboardAiBanner from "@/components/ai/DashboardAiBanner";
 import { DashboardSkeleton } from "@/components/Skeletons";
 import {
   Target,
@@ -206,6 +207,14 @@ async function DashboardInner({ paramsPromise }) {
     expenseItems: data.finance.expenseItems,
   });
   const availableToSave = syncedAllocation.availableForMoneyGoals;
+  const syncedSummary = calculateSpaceFinanceSummary({
+    moneyGoals: data.spaceMoneyGoals,
+    monthlyIncome,
+    monthlyFixedExpenses: syncedAllocation.effectiveMonthlyExpenses,
+    availableForSavingsOverride: availableToSave,
+    spaceCurrency: space.currency || "NGN",
+    planYear: space.planYear,
+  });
 
   const basePath = `/spaces/${space.id}`;
 
@@ -230,10 +239,22 @@ async function DashboardInner({ paramsPromise }) {
         </span>
       </div>
 
+      {/* Full-Width Twelve AI Hero Banner (Orange until set up -> Electric Blue once ready) */}
+      <DashboardAiBanner
+        initialBusinessProfile={data.finance.businessProfile}
+        planYear={space.planYear}
+        currency={space.currency}
+        hasShortfall={syncedSummary.hasShortfall}
+        shortfallAmount={syncedSummary.shortfallAmount}
+      />
+
       {/* 3-Column Bento Grid — mirrors Admin Overview Bento */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         {/* Left Tall Column: My Tasks (pastel cards) */}
-        <section className="xl:col-span-3 bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 flex flex-col">
+        <section
+          data-tour="dashboard-tasks"
+          className="xl:col-span-3 bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 flex flex-col"
+        >
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
@@ -321,7 +342,10 @@ async function DashboardInner({ paramsPromise }) {
         <div className="xl:col-span-6 space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Goals Overview Donut */}
-            <section className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5">
+            <section
+              data-tour="dashboard-goals"
+              className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5"
+            >
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-base font-semibold text-slate-900">
                   Goals Overview
@@ -341,7 +365,10 @@ async function DashboardInner({ paramsPromise }) {
             </section>
 
             {/* Income & Savings Check */}
-            <section className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 flex flex-col justify-between">
+            <section
+              data-tour="dashboard-savings"
+              className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 flex flex-col justify-between"
+            >
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-base font-semibold text-slate-900">

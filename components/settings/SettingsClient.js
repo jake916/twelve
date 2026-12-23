@@ -177,7 +177,10 @@ export default function SettingsClient({
       </div>
 
       {/* Main 2-Column Bento Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <div
+        data-tour="settings-body"
+        className="grid grid-cols-1 xl:grid-cols-12 gap-5"
+      >
         {/* Left 7 Cols: Space Settings + Profile */}
         <div className="xl:col-span-7 space-y-5">
           {/* Space Preferences Card */}

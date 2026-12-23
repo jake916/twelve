@@ -31,6 +31,7 @@ export const profiles = pgTable("profiles", {
       checkinReminders: true,
     }),
   onboarded: boolean("onboarded").notNull().default(false),
+  completedTours: jsonb("completed_tours").notNull().default([]),
   userStatus: text("user_status").notNull().default("active"), // 'active' | 'suspended' | 'pending_verification' | 'deleted'
   statusReason: text("status_reason"),
   statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),

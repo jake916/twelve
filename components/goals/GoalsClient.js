@@ -170,6 +170,7 @@ export default function GoalsClient({
 
           <button
             type="button"
+            data-tour="goals-add-btn"
             onClick={() => setModalOpen(true)}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1A1A1A] hover:bg-slate-800 text-white px-5 py-2.5 text-xs font-semibold shadow-2xs transition"
           >
@@ -299,6 +300,7 @@ export default function GoalsClient({
       </div>
 
       {/* Goals Grid */}
+      <div data-tour="goals-list">
       {filteredGoals.length === 0 ? (
         <div className="bg-white rounded-[28px] border border-slate-200/70 p-10 text-center space-y-3 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
           <div className="h-12 w-12 rounded-2xl bg-[#EFFCF6] text-emerald-700 flex items-center justify-center mx-auto">
@@ -528,6 +530,7 @@ export default function GoalsClient({
           })}
         </div>
       )}
+      </div>
 
       {/* Create Goal Modal */}
       {modalOpen && (
