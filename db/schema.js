@@ -32,6 +32,7 @@ export const profiles = pgTable("profiles", {
     }),
   onboarded: boolean("onboarded").notNull().default(false),
   completedTours: jsonb("completed_tours").notNull().default([]),
+  aiCredits: integer("ai_credits").notNull().default(30),
   userStatus: text("user_status").notNull().default("active"), // 'active' | 'suspended' | 'pending_verification' | 'deleted'
   statusReason: text("status_reason"),
   statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
@@ -59,6 +60,9 @@ export const spaces = pgTable(
     planYear: integer("plan_year").notNull(),
     currency: text("currency").notNull().default("NGN"),
     spaceStatus: text("space_status").notNull().default("active"), // 'active' | 'suspended' | 'closed'
+    billingMode: text("billing_mode").notNull().default("free"), // 'free' | 'admin_pays' | 'member_pays'
+    paidSeats: integer("paid_seats").notNull().default(1),
+    billingExpiresAt: timestamp("billing_expires_at", { withTimezone: true }),
     statusReason: text("status_reason"),
     statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -81,6 +85,7 @@ export const spaceMembers = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("member"), // 'owner' | 'admin' | 'member'
+    paidUntil: timestamp("paid_until", { withTimezone: true }),
     joinedAt: timestamp("joined_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -741,3 +746,35 @@ export const dataRequests = pgTable("data_requests", {
     .defaultNow(),
   completedAt: timestamp("completed_at", { withTimezone: true }),
 });
+
+/**
+ * 26. payment_transactions — idempotent ledger for Flutterwave AI credits & Group Space billing
+ */
+export const paymentTransactions = pgTable(
+  "payment_transactions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    txRef: text("tx_ref").notNull().unique(),
+    flwTransactionId: text("flw_transaction_id"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    spaceId: uuid("space_id").references(() => spaces.id, {
+      onDelete: "set null",
+    }),
+    kind: text("kind").notNull(), // 'ai_credits' | 'group_create' | 'group_add_seats' | 'group_renew' | 'member_join' | 'member_renew'
+    amountNgn: integer("amount_ngn").notNull(),
+    currency: text("currency").notNull().default("NGN"),
+    status: text("status").notNull().default("pending"), // 'pending' | 'completed' | 'failed'
+    provider: text("provider").notNull().default("flutterwave"), // 'flutterwave' | 'preview'
+    meta: jsonb("meta").notNull().default({}),
+    fulfilledAt: timestamp("fulfilled_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("payment_tx_user_idx").on(table.userId),
+    index("payment_tx_space_idx").on(table.spaceId),
+  ]
+);

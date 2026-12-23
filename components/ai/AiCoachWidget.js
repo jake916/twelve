@@ -17,6 +17,7 @@ import {
   BusinessProfileStory,
   BusinessProfileSummary,
 } from "@/components/ai/BusinessProfileStory";
+import AiCreditTopUpModal from "@/components/ai/AiCreditTopUpModal";
 import {
   Sparkles,
   X,
@@ -43,6 +44,7 @@ import {
   Calendar,
   ArrowUpRight,
   Square,
+  Zap,
 } from "lucide-react";
 
 const MEMORY_CATEGORIES = [
@@ -456,6 +458,8 @@ export default function AiCoachWidget({ space }) {
   const [messages, setMessages] = useState([]);
   const [memories, setMemories] = useState([]);
   const [snapshot, setSnapshot] = useState(null);
+  const [aiCredits, setAiCredits] = useState(null);
+  const [topUpOpen, setTopUpOpen] = useState(false);
 
   // Composer, inline edit, rename & applied action cards state
   const [input, setInput] = useState("");
@@ -491,6 +495,9 @@ export default function AiCoachWidget({ space }) {
       setConversations(data.conversations || []);
       setMemories(data.memories || []);
       setSnapshot(data.snapshot || null);
+      if (typeof data.aiCredits === "number") {
+        setAiCredits(data.aiCredits);
+      }
     } catch {
       // Ignore transient errors
     } finally {
@@ -790,6 +797,16 @@ export default function AiCoachWidget({ space }) {
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
+        if (res.status === 402 || errData.code === "OUT_OF_CREDITS") {
+          setAiCredits(0);
+          setTopUpOpen(true);
+          setMessages((prev) => prev.filter((m) => m.id !== tempAiId));
+          sileo.info({
+            title: "You're out of AI credits",
+            description: "Top up from ₦1,000 for 100 messages to keep chatting.",
+          });
+          return;
+        }
         const errMsg = errData.error || "Could not reach Twelve AI.";
         setMessages((prev) =>
           prev.map((m) =>
@@ -868,6 +885,9 @@ export default function AiCoachWidget({ space }) {
           const fresh = await convRes.json();
           const freshMems = fresh.memories || [];
           setMemories(freshMems);
+          if (typeof fresh.aiCredits === "number") {
+            setAiCredits(fresh.aiCredits);
+          }
           if (freshMems.length > prevMemCount) {
             sileo.info({
               title: "AI Memory updated",
@@ -1305,6 +1325,26 @@ export default function AiCoachWidget({ space }) {
             {memories.length}
           </span>
         </button>
+
+        {/* Personal AI Credits Balance Card */}
+        <div className="rounded-2xl bg-white border border-slate-200/80 p-3 flex items-center justify-between gap-2 mb-1">
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              AI Credits
+            </div>
+            <div className="text-sm font-bold text-[#1A1A1A] inline-flex items-center gap-1 tabular-nums">
+              <Zap className="h-3.5 w-3.5 text-[#FF5A00]" />
+              {aiCredits === null ? "—" : aiCredits}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTopUpOpen(true)}
+            className="rounded-full bg-[#2038E2] hover:bg-[#192DC2] text-white px-3 py-1.5 text-[11px] font-semibold transition shrink-0"
+          >
+            Top up
+          </button>
+        </div>
 
         <button
           type="button"
@@ -1847,7 +1887,29 @@ export default function AiCoachWidget({ space }) {
                     </div>
                   </div>
 
-                  {/* Sticky Bottom Composer */}
+                  {/* Sticky Bottom Composer (or Out-of-Credits Top-Up Card) */}
+                  {aiCredits !== null && aiCredits <= 0 ? (
+                    <div className="px-4 sm:px-8 py-4 border-t border-slate-100 bg-white shrink-0">
+                      <div className="max-w-3xl mx-auto rounded-3xl bg-[#FFE6D0]/60 border border-[#FF5A00]/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-start gap-2.5">
+                          <Zap className="h-5 w-5 text-[#FF5A00] shrink-0 mt-0.5" />
+                          <div className="text-xs sm:text-sm text-[#1A1A1A]">
+                            <strong>You&apos;ve used all your AI credits.</strong>{" "}
+                            <span className="text-slate-600">
+                              Top up 100 messages for ₦1,000 (or 300 for ₦2,500) to keep coaching.
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setTopUpOpen(true)}
+                          className="rounded-full bg-[#FF5A00] hover:bg-[#E65100] text-white px-5 py-2.5 text-xs font-bold shadow-sm transition shrink-0"
+                        >
+                          Top up credits
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -1892,6 +1954,7 @@ export default function AiCoachWidget({ space }) {
                       )}
                     </div>
                   </form>
+                  )}
                 </>
               )}
             </div>
@@ -1913,6 +1976,14 @@ export default function AiCoachWidget({ space }) {
           onClose={() => setStoryOpen(false)}
         />
       )}
+      {/* AI Credits Top-Up Modal */}
+      <AiCreditTopUpModal
+        open={topUpOpen}
+        onClose={() => setTopUpOpen(false)}
+        spaceId={space.id}
+        currentCredits={aiCredits ?? 0}
+        onCredited={(nextBal) => setAiCredits(nextBal)}
+      />
     </>
   );
 }

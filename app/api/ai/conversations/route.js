@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/auth/server";
 import { withUserDb, schema } from "@/db";
 import { buildSpaceAiContext } from "@/lib/ai/context";
 
-const { aiConversations, aiMessages, aiMemories } = schema;
+const { aiConversations, aiMessages, aiMemories, profiles } = schema;
 
 /**
  * GET /api/ai/conversations?spaceId=...(&conversationId=...)
@@ -54,7 +54,7 @@ export async function GET(request) {
     return NextResponse.json({ messages });
   }
 
-  const [conversations, memories, ctx] = await Promise.all([
+  const [conversations, memories, ctx, creditRow] = await Promise.all([
     withUserDb(user.id, async (tx) => {
       const rows = await tx
         .select({
@@ -102,9 +102,18 @@ export async function GET(request) {
       }));
     }),
     buildSpaceAiContext(user.id, spaceId),
+    withUserDb(user.id, async (tx) => {
+      const [row] = await tx
+        .select({ aiCredits: profiles.aiCredits })
+        .from(profiles)
+        .where(eq(profiles.id, user.id))
+        .limit(1);
+      return row || { aiCredits: 0 };
+    }),
   ]);
 
   return NextResponse.json({
+    aiCredits: Number(creditRow?.aiCredits ?? 0),
     conversations,
     memories,
     snapshot: ctx

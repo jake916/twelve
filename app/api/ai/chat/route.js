@@ -1,11 +1,11 @@
 import { NextResponse, connection } from "next/server";
 import { GoogleGenAI } from "@google/genai";
-import { and, asc, desc, eq, gte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { getSessionUser } from "@/lib/auth/server";
 import { withUserDb, schema } from "@/db";
 import { buildSpaceAiContext } from "@/lib/ai/context";
 
-const { aiConversations, aiMessages, aiMemories } = schema;
+const { aiConversations, aiMessages, aiMemories, profiles } = schema;
 
 /**
  * Lightweight background memory extractor: detects durable new facts
@@ -128,6 +128,27 @@ export async function POST(request) {
   const ctx = await buildSpaceAiContext(user.id, spaceId);
   if (!ctx) {
     return NextResponse.json({ error: "Space not found." }, { status: 404 });
+  }
+
+  // Verify user has at least 1 AI credit before calling Gemini (setup & blueprints are always free)
+  const creditCheck = await withUserDb(user.id, async (tx) => {
+    const [row] = await tx
+      .select({ aiCredits: profiles.aiCredits })
+      .from(profiles)
+      .where(eq(profiles.id, user.id))
+      .limit(1);
+    return Number(row?.aiCredits ?? 0);
+  });
+
+  if (creditCheck <= 0) {
+    return NextResponse.json(
+      {
+        error: "You're out of AI credits. Top up from ₦1,000 to keep chatting!",
+        code: "OUT_OF_CREDITS",
+        aiCredits: 0,
+      },
+      { status: 402 }
+    );
   }
 
   let conversationTitle = makeTitle(message);
@@ -309,6 +330,13 @@ export async function POST(request) {
               .update(aiConversations)
               .set({ updatedAt: new Date() })
               .where(eq(aiConversations.id, activeConversationId));
+            // Deduct 1 AI credit only after a successful reply
+            await tx
+              .update(profiles)
+              .set({
+                aiCredits: sql`GREATEST(0, ${profiles.aiCredits} - 1)`,
+              })
+              .where(eq(profiles.id, user.id));
           });
 
           // Learn any durable new facts on the go (non-blocking for the stream)

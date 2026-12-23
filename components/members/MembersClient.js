@@ -22,7 +22,10 @@ import {
   UserPlus,
   Check,
   Clock,
+  CreditCard,
+  Plus,
 } from "lucide-react";
+import { GROUP_SEAT_PRICE_NGN, formatNaira } from "@/lib/billing/plans";
 
 function formatDateShort(iso) {
   if (!iso) return "";
@@ -167,6 +170,43 @@ export default function MembersClient({
     });
   }
 
+  const [billingLoading, setBillingLoading] = useState(false);
+
+  async function handleBillingAction(kind, extra = {}) {
+    if (billingLoading) return;
+    setBillingLoading(true);
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, spaceId: space.id, ...extra }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        sileo.error({ title: data.error || "Could not start billing action." });
+        return;
+      }
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+      if (data.preview && data.ok) {
+        sileo.success({
+          title:
+            kind === "group_add_seats"
+              ? "Seat added!"
+              : "Subscription renewed!",
+          description: "Preview checkout completed.",
+        });
+        window.location.reload();
+      }
+    } catch {
+      sileo.error({ title: "Network error — please try again." });
+    } finally {
+      setBillingLoading(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header Row */}
@@ -196,6 +236,76 @@ export default function MembersClient({
               <LogOut className="h-3.5 w-3.5" />
               Leave group
             </button>
+          )}
+        </div>
+      </div>
+
+      {/* Group Billing & Seats Card (₦1,500/member/mo) */}
+      <div className="rounded-[24px] bg-white border border-slate-200/70 shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="h-10 w-10 rounded-2xl bg-[#EBF4FF] text-[#2038E2] flex items-center justify-center shrink-0">
+            <CreditCard className="h-5 w-5" />
+          </span>
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold text-[#1A1A1A]">
+                {space.billingMode === "member_pays"
+                  ? "Individual Billing"
+                  : "Group Admin Billing"}
+              </span>
+              <span className="rounded-full bg-[#FFE6D0] text-[#FF5A00] px-2.5 py-0.5 text-[10px] font-bold">
+                {formatNaira(GROUP_SEAT_PRICE_NGN)} / member / mo
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              {space.billingMode === "member_pays"
+                ? "Each member pays their own monthly seat when joining and manages their own renewal."
+                : `${members.length} of ${Math.max(members.length, Number(space.paidSeats) || 1)} paid seat${(Number(space.paidSeats) || 1) === 1 ? "" : "s"} used. Invited members join free.`}
+              {space.billingExpiresAt
+                ? ` · Renews ${formatDateShort(space.billingExpiresAt)}`
+                : ""}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {space.billingMode === "member_pays" ? (
+            <button
+              type="button"
+              disabled={billingLoading}
+              onClick={() => handleBillingAction("member_renew")}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#2038E2] hover:bg-[#192DC2] text-white px-4 py-2 text-xs font-semibold shadow-2xs transition disabled:opacity-60"
+            >
+              {billingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Renew My Seat ({formatNaira(GROUP_SEAT_PRICE_NGN)}/mo)
+            </button>
+          ) : (
+            (userRole === "owner" || userRole === "admin") && (
+              <>
+                <button
+                  type="button"
+                  disabled={billingLoading}
+                  onClick={() =>
+                    handleBillingAction("group_add_seats", { extraSeats: 1 })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-[#1A1A1A] px-4 py-2 text-xs font-semibold transition disabled:opacity-60"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#2038E2]" />
+                  Add 1 Seat (+{formatNaira(GROUP_SEAT_PRICE_NGN)}/mo)
+                </button>
+                <button
+                  type="button"
+                  disabled={billingLoading}
+                  onClick={() => handleBillingAction("group_renew")}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#2038E2] hover:bg-[#192DC2] text-white px-4 py-2 text-xs font-semibold shadow-2xs transition disabled:opacity-60"
+                >
+                  {billingLoading && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  Renew Group
+                </button>
+              </>
+            )
           )}
         </div>
       </div>

@@ -28,6 +28,8 @@ async function InviteInner({ paramsPromise }) {
       spaceType: spaces.type,
       planYear: spaces.planYear,
       currency: spaces.currency,
+      billingMode: spaces.billingMode,
+      paidSeats: spaces.paidSeats,
       inviterName: profiles.displayName,
     })
     .from(invites)
@@ -45,19 +47,22 @@ async function InviteInner({ paramsPromise }) {
     !isExpired;
 
   let alreadyMember = false;
-  if (isValid && user) {
-    const [existingMem] = await db
+  let currentMemberCount = 0;
+  if (isValid) {
+    const membersInSpace = await db
       .select({ userId: spaceMembers.userId })
       .from(spaceMembers)
-      .where(
-        and(
-          eq(spaceMembers.spaceId, inviteRow.spaceId),
-          eq(spaceMembers.userId, user.id)
-        )
-      )
-      .limit(1);
-    alreadyMember = Boolean(existingMem);
+      .where(eq(spaceMembers.spaceId, inviteRow.spaceId));
+    currentMemberCount = membersInSpace.length;
+    if (user) {
+      alreadyMember = membersInSpace.some((m) => m.userId === user.id);
+    }
   }
+
+  const seatsFull =
+    isValid &&
+    inviteRow.billingMode === "admin_pays" &&
+    currentMemberCount >= (Number(inviteRow.paidSeats) || 1);
 
   const nextUrl = encodeURIComponent(`/invite/${token}`);
   const emailMismatch =
@@ -205,6 +210,8 @@ async function InviteInner({ paramsPromise }) {
                     token={token}
                     groupName={inviteRow.groupName}
                     role={inviteRow.role}
+                    billingMode={inviteRow.billingMode}
+                    seatsFull={seatsFull}
                   />
                   <p className="text-[11px] text-slate-400">
                     Signed in as{" "}
