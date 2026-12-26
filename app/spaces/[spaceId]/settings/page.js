@@ -1,15 +1,15 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { and, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { getSessionUser } from "@/lib/auth/server";
 import { ensureProfileAndPersonalSpace } from "@/lib/spaces";
-import { withUserDb, schema } from "@/db";
+import { getAdminDb, withUserDb, schema } from "@/db";
 import SettingsClient from "@/components/settings/SettingsClient";
 import { DashboardSkeleton } from "@/components/Skeletons";
 
 export const instant = false;
 
-const { spaceMembers, goals, moneyGoals } = schema;
+const { spaceMembers, goals, moneyGoals, paymentTransactions } = schema;
 
 async function SettingsInner({ paramsPromise }) {
   const { spaceId } = await paramsPromise;
@@ -20,62 +20,96 @@ async function SettingsInner({ paramsPromise }) {
   const space = spaces.find((s) => s.id === spaceId);
   if (!space) redirect("/");
 
-  const data = await withUserDb(user.id, async (tx) => {
-    const [memberRows, openGoals, spaceMoneyGoals] = await Promise.all([
-      tx
-        .select({ role: spaceMembers.role })
-        .from(spaceMembers)
-        .where(
-          and(
-            eq(spaceMembers.spaceId, spaceId),
-            eq(spaceMembers.userId, user.id)
-          )
-        )
-        .limit(1),
-      tx
-        .select({ id: goals.id })
-        .from(goals)
-        .where(
-          and(
-            eq(goals.spaceId, spaceId),
-            eq(goals.planYear, space.planYear),
-            ne(goals.status, "done")
-          )
-        ),
-      tx
-        .select({
-          id: moneyGoals.id,
-          type: moneyGoals.type,
-          targetAmount: moneyGoals.targetAmount,
-          savedSoFar: moneyGoals.savedSoFar,
-        })
-        .from(moneyGoals)
-        .where(
-          and(
-            eq(moneyGoals.spaceId, spaceId),
-            eq(moneyGoals.planYear, space.planYear)
-          )
-        ),
-    ]);
+  const [data, txRows] = await Promise.all([
+    withUserDb(user.id, async (tx) => {
+      const [memberRows, openGoals, spaceMoneyGoals] = await Promise.all([
+        tx
+          .select({
+            userId: spaceMembers.userId,
+            role: spaceMembers.role,
+            paidUntil: spaceMembers.paidUntil,
+          })
+          .from(spaceMembers)
+          .where(eq(spaceMembers.spaceId, spaceId)),
+        tx
+          .select({ id: goals.id })
+          .from(goals)
+          .where(
+            and(
+              eq(goals.spaceId, spaceId),
+              eq(goals.planYear, space.planYear),
+              ne(goals.status, "done")
+            )
+          ),
+        tx
+          .select({
+            id: moneyGoals.id,
+            type: moneyGoals.type,
+            targetAmount: moneyGoals.targetAmount,
+            savedSoFar: moneyGoals.savedSoFar,
+          })
+          .from(moneyGoals)
+          .where(
+            and(
+              eq(moneyGoals.spaceId, spaceId),
+              eq(moneyGoals.planYear, space.planYear)
+            )
+          ),
+      ]);
 
-    const carryableMoneyGoals = spaceMoneyGoals.filter(
-      (mg) =>
-        mg.type === "recurring" ||
-        Number(mg.savedSoFar || 0) < Number(mg.targetAmount || 0)
-    );
+      const myMember = memberRows.find((m) => m.userId === user.id);
 
-    return {
-      userRole: memberRows[0]?.role || "owner",
-      unfinishedGoalsCount: openGoals.length,
-      carryableMoneyGoalsCount: carryableMoneyGoals.length,
-    };
-  });
+      const carryableMoneyGoals = spaceMoneyGoals.filter(
+        (mg) =>
+          mg.type === "recurring" ||
+          Number(mg.savedSoFar || 0) < Number(mg.targetAmount || 0)
+      );
+
+      return {
+        userRole: myMember?.role || "owner",
+        memberCount: memberRows.length,
+        myPaidUntil: myMember?.paidUntil
+          ? myMember.paidUntil.toISOString()
+          : null,
+        unfinishedGoalsCount: openGoals.length,
+        carryableMoneyGoalsCount: carryableMoneyGoals.length,
+      };
+    }),
+    getAdminDb()
+      .select({
+        id: paymentTransactions.id,
+        txRef: paymentTransactions.txRef,
+        kind: paymentTransactions.kind,
+        amountNgn: paymentTransactions.amountNgn,
+        status: paymentTransactions.status,
+        provider: paymentTransactions.provider,
+        meta: paymentTransactions.meta,
+        createdAt: paymentTransactions.createdAt,
+      })
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.userId, user.id))
+      .orderBy(desc(paymentTransactions.createdAt))
+      .limit(20),
+  ]);
+
+  const transactions = txRows.map((t) => ({
+    ...t,
+    createdAt: t.createdAt ? t.createdAt.toISOString() : null,
+  }));
 
   return (
     <SettingsClient
-      space={space}
+      space={{
+        ...space,
+        billingExpiresAt: space.billingExpiresAt
+          ? new Date(space.billingExpiresAt).toISOString()
+          : null,
+      }}
       profile={profile}
       userRole={data.userRole}
+      memberCount={data.memberCount}
+      myPaidUntil={data.myPaidUntil}
+      transactions={transactions}
       unfinishedGoalsCount={data.unfinishedGoalsCount}
       carryableMoneyGoalsCount={data.carryableMoneyGoalsCount}
     />

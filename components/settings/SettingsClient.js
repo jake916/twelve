@@ -11,6 +11,7 @@ import {
 import { updateEmailPreferencesAction } from "@/app/actions/notifications";
 import { CURRENCIES } from "@/lib/constants";
 import HelpTip from "@/components/HelpTip";
+import BillingSection from "@/components/settings/BillingSection";
 import {
   Settings,
   User,
@@ -22,16 +23,21 @@ import {
   CheckCircle2,
   Lock,
   Bell,
+  CreditCard,
 } from "lucide-react";
 
 export default function SettingsClient({
   space,
   profile,
   userRole,
+  memberCount = 1,
+  myPaidUntil = null,
+  transactions = [],
   unfinishedGoalsCount,
   carryableMoneyGoalsCount,
 }) {
   const [isPending, startTransition] = useTransition();
+  const [activeTab, setActiveTab] = useState("general"); // 'general' | 'billing'
 
   const canManageSpace =
     space.type === "personal" || userRole === "owner" || userRole === "admin";
@@ -168,15 +174,53 @@ export default function SettingsClient({
           </h1>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 self-start md:self-auto rounded-full bg-white border border-slate-200/80 px-4 py-2 text-xs font-semibold text-slate-700 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
-          <Shield className="h-3.5 w-3.5 text-slate-500" />
-          {space.type === "personal"
-            ? "Personal Space"
-            : `Group Space · ${userRole}`}
-        </span>
+        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+          <div className="inline-flex items-center gap-1 bg-white p-1 rounded-full border border-slate-200/80 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+            <button
+              type="button"
+              onClick={() => setActiveTab("general")}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
+                activeTab === "general"
+                  ? "bg-[#1A1A1A] text-white"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              General
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("billing")}
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition ${
+                activeTab === "billing"
+                  ? "bg-[#2038E2] text-white"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <CreditCard className="h-3.5 w-3.5" />
+              Billing &amp; Credits
+            </button>
+          </div>
+
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200/80 px-4 py-2 text-xs font-semibold text-slate-700 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+            <Shield className="h-3.5 w-3.5 text-slate-500" />
+            {space.type === "personal"
+              ? "Personal Space"
+              : `Group Space · ${userRole}`}
+          </span>
+        </div>
       </div>
 
-      {/* Main 2-Column Bento Grid */}
+      {activeTab === "billing" ? (
+        <BillingSection
+          space={space}
+          profile={profile}
+          userRole={userRole}
+          memberCount={memberCount}
+          myPaidUntil={myPaidUntil}
+          transactions={transactions}
+        />
+      ) : (
+      /* Main 2-Column Bento Grid */
       <div
         data-tour="settings-body"
         className="grid grid-cols-1 xl:grid-cols-12 gap-5"
@@ -560,6 +604,7 @@ export default function SettingsClient({
           )}
         </div>
       </div>
+      )}
 
       {/* Rollover Confirmation Popup */}
       {rolloverModalOpen && (
